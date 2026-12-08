@@ -77,9 +77,7 @@ loadTrees path = do
   let lins = M.fromList $ mapMaybe parseLin $ T.lines txt
   return $ M.mapMaybe (\body -> PGF.readExpr . T.unpack =<< dealias lins body) lins
 
--- | Reads the gold answers and the sentences of @fracas.xml@.  The sentences
--- are the ones the test suite words, and are kept for display only: the
--- translation reads the trees of the treebank instead.
+-- | Reads the gold answers and the sentences (for display only) of @fracas.xml@.
 loadGold :: FilePath -> IO (M.Map Int Gold)
 loadGold path = do
   doc <- X.readFile X.def path
@@ -147,9 +145,7 @@ assemble trees golds =
                                        , Just (i, idx, role) <- [parseKey key]]
 
 -- | Splits @s_001_2_q@ into the problem number, the index and the role.
--- The treebank leaves fourteen sentences unannotated as @variants{}@, six of
--- which are superseded by an entry with a @_NEW@ suffix.  Only the latter is
--- readable as a tree, so the two are not in conflict.
+-- A @_NEW@ entry replaces an unannotated @variants{}@ one.
 parseKey :: T.Text -> Maybe (Int, Int, T.Text)
 parseKey key = case T.splitOn "_" key of
   ["s", num, idx, role] -> build num idx role
