@@ -167,10 +167,12 @@ paths prover nProof = go [] []
         , positive = (psqPos, proofs)
         , negative = (psqNeg, refutations)
         }
-    answerOf proofs refutations
-      | not (null proofs) = TB.Yes
-      | not (null refutations) = TB.No
-      | otherwise = TB.Unknown
+    -- proving both means an inconsistent context (e.g. an accommodated
+    -- presupposition contradicting a premise), so neither is reported
+    answerOf proofs refutations = case (null proofs, null refutations) of
+      (False, True) -> TB.Yes
+      (True, False) -> TB.No
+      _ -> TB.Unknown
 
 -- | The first path which reaches the prover, as in
 -- 'DTS.NaturalLanguageInference.trawlParseResult'.
