@@ -237,8 +237,16 @@ infer prover nTypeCheck nProof verbose translation =
   verdictOf <$> inferAll prover nTypeCheck nProof verbose translation
 
 -- | Takes n elements from the top of the list (a negative n: all of them).
+-- list-t's 'ListT.take' returns the original list when it turns out to be
+-- empty, which runs a failed type check or proof search twice.
 takeNbest :: Int -> ListT.ListT IO a -> ListT.ListT IO a
-takeNbest n = if n >= 0 then ListT.take n else id
+takeNbest n l
+  | n >= 0 = go n l
+  | otherwise = l
+  where
+    go k t
+      | k <= 0 = ListT.ListT (return Nothing)
+      | otherwise = ListT.ListT $ fmap (fmap (\(h, t') -> (h, go (k - 1) t'))) (ListT.uncons t)
 
 -- | The types of the underspecified terms of a sentence which do not depend on
 -- any variable bound around them.  Only those can be accommodated globally: a
