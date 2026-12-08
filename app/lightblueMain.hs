@@ -457,7 +457,7 @@ gfMain GFOptions{..} = do
               }
         outcomes <- GFI.inferAll prover gfNTypeCheck gfNProof gfVerbose translation
         let verdict = GFI.verdictOf outcomes
-            -- | How many paths end in each label, or in a failed check.
+            -- how many paths end in each label, or in a failed check
             distribution = L.intercalate ", "
               [ key ++ " " ++ show (length grp)
               | grp@(key:_) <- L.group $ L.sort

@@ -4,10 +4,8 @@ Licence     : All right reserved
 Maintainer  : Koharu Saeki
 Stability   : experimental
 
-Inference over the FraCaS GF treebank.  The abstract syntax trees of a problem
-are translated into UDTT pretermes, the semantic felicity of each sentence is
-checked, and the DTT context which the checks build is handed to a prover as a
-proof search query.
+Inference over the FraCaS GF treebank: translation, felicity checks of each
+sentence, and proof search over the context they build.
 -}
 
 module GF.Inference (
@@ -54,8 +52,7 @@ data Translation = Translation {
   , sentences :: [Sentence]   -- ^ The premises, followed by the hypothesis
   }
 
--- | Translates the premises and the hypothesis of a problem.  The question is
--- left out, since it states the proposition the hypothesis states.
+-- | Translates the premises and the hypothesis of a problem (not the question).
 translateProblem :: TB.Problem -> Either String Translation
 translateProblem problem = do
   hypo <- maybe (Left "the problem has no hypothesis") Right $ TB.hypothesis problem
@@ -77,39 +74,25 @@ data FelicityCheck = FelicityCheck {
   , checkDiagram :: QT.DTTProofDiagram
   }
 
--- | The felicity checks of a discourse as a tree, as
--- 'DTS.NaturalLanguageInference.ParseResult' without the level of parse
--- trees, since the treebank gives one tree per sentence.  Each result of the
--- check of a sentence is a branch, and becomes the context of the rest of the
--- discourse on that branch.  The branches are computed only when a caller
--- walks them.
+-- | The felicity checks of a discourse as a lazy tree, like
+-- 'DTS.NaturalLanguageInference.ParseResult' without parse trees.  Each
+-- result of a check is a branch whose context the rest of the discourse uses.
 data Discourse =
   Next Sentence (ListT.ListT IO Branch)
-  -- ^ The next sentence, and the results of its felicity check.
-  | Final DTT.ProofSearchQuery DTT.ProofSearchQuery
-  -- ^ The queries which ask for the hypothesis and for its negation.
+  | Final DTT.ProofSearchQuery DTT.ProofSearchQuery  -- ^ Hypothesis, and its negation
   | NoSentence
 
 -- | One result of the felicity check of a sentence.
 data Branch = Branch {
   branchCheck :: FelicityCheck
-  , branchAccommodated :: [DTT.Preterm]
-  -- ^ The presuppositions added to the context for this result, if any.
+  , branchAccommodated :: [DTT.Preterm]  -- ^ Presuppositions added for this result
   , branchRest :: Discourse
-  -- ^ The rest of the discourse, in the context this result extends.
   }
 
--- | Checks each sentence in the context the previous ones built (the sentence
--- checked last comes first), keeping up to the given number of results per
--- sentence (a negative value: all).  Underspecified terms resolve against that
--- context during the check.  When the check of a sentence yields no result on
--- a branch, its closed presuppositions are accommodated on that branch: added
--- to the context, and the check is run once more.  The hypothesis is no
--- exception, as in 'DTS.NaturalLanguageInference.sequentialTypeCheck', where
--- every sentence is just the next sentence of the discourse: accommodating a
--- presupposition supplies an entity, not the assertion about it, so the
--- hypothesis does not become provable by its own presupposition (the
--- accommodation is still recorded, so that an evaluation can report it).
+-- | Checks each sentence in the context the previous ones built (newest
+-- first), keeping up to n results per sentence (a negative n: all).  When a
+-- check yields nothing, the closed presuppositions of the sentence are added
+-- to the context and the check is run once more; the hypothesis included.
 discourse :: QT.Prover
              -> Int   -- ^ How many type check results to keep per sentence
              -> Bool  -- ^ Whether to log the type checking
@@ -145,29 +128,18 @@ data Verdict =
   Infelicitous String  -- ^ The named sentence yielded no type check diagram.
   | Felicitous Result
 
--- | Every query and diagram the inference builds, so that a caller can show them.
+-- | Every query and diagram of one path, so that a caller can show them.
 data Result = Result {
   answer :: TB.Answer
-  -- ^ 'TB.Yes' if the premises prove the hypothesis, 'TB.No' if they refute it.
-  , contxt :: DTT.Context
-  -- ^ The context the felicity checks built.  Its head is the hypothesis and
-  -- its tail is the premises, as in
-  -- 'DTS.NaturalLanguageInference.sequentialTypeCheck', with any
-  -- accommodated presuppositions below the premise which called for them.
-  , felicityChecks :: [FelicityCheck]
-  -- ^ One per sentence, in the order the sentences are given.
-  , accommodations :: [(String, [DTT.Preterm])]
-  -- ^ The sentences whose felicity check succeeded only after their
-  -- presuppositions were added to the context, with the types added.
+  , contxt :: DTT.Context                          -- ^ Hypothesis : premises
+  , felicityChecks :: [FelicityCheck]              -- ^ One per sentence, in order
+  , accommodations :: [(String, [DTT.Preterm])]    -- ^ Role, presuppositions added
   , positive :: (DTT.ProofSearchQuery, [QT.DTTProofDiagram])
-  -- ^ The query which asks for the hypothesis, and the proofs found.
   , negative :: (DTT.ProofSearchQuery, [QT.DTTProofDiagram])
-  -- ^ The query which asks for its negation, and the proofs found.
   }
 
--- | Walks the tree depth first, and asks the prover at the end of each path.
--- A path on which a sentence yields no result ends with the role of that
--- sentence.
+-- | Walks the tree depth first and runs the prover at the end of each path.
+-- A path that dead-ends yields the role of the failing sentence.
 paths :: QT.Prover
          -> Int   -- ^ How many proof diagrams to keep (a negative value: all)
          -> Discourse
@@ -200,10 +172,8 @@ paths prover nProof = go [] []
       | not (null refutations) = TB.No
       | otherwise = TB.Unknown
 
--- | The verdict of a problem from the outcomes of its paths: the first path
--- which reaches the prover, as 'DTS.NaturalLanguageInference.trawlParseResult'
--- skips the paths which end in a failed check, or else the sentence at which
--- the first path ended.
+-- | The first path which reaches the prover, as in
+-- 'DTS.NaturalLanguageInference.trawlParseResult'.
 verdictOf :: [Either String Result] -> Verdict
 verdictOf outcomes = case [r | Right r <- outcomes] of
   (r:_) -> Felicitous r
@@ -211,9 +181,7 @@ verdictOf outcomes = case [r | Right r <- outcomes] of
           (Left name:_) -> name
           _ -> "(no sentence)"
 
--- | Runs every path of a problem.  The paths are computed once, so that a
--- caller can show them and count their labels without running the prover
--- again.
+-- | Runs every path of a problem.
 inferAll :: QT.Prover
             -> Int   -- ^ How many type check results to keep per sentence
             -> Int   -- ^ How many proof diagrams to keep
@@ -225,8 +193,7 @@ inferAll prover nTypeCheck nProof verbose translation =
                $ discourse prover nTypeCheck verbose (signature translation) []
                $ sentences translation
 
--- | Checks the semantic felicity of each sentence in turn, and then asks the
--- prover whether the premises prove the hypothesis, and whether they refute it.
+-- | The verdict of a problem.
 infer :: QT.Prover
          -> Int   -- ^ How many type check results to keep per sentence
          -> Int   -- ^ How many proof diagrams to keep
@@ -248,11 +215,8 @@ takeNbest n l
       | k <= 0 = ListT.ListT (return Nothing)
       | otherwise = ListT.ListT $ fmap (fmap (\(h, t') -> (h, go (k - 1) t'))) (ListT.uncons t)
 
--- | The types of the underspecified terms of a sentence which do not depend on
--- any variable bound around them.  Only those can be accommodated globally: a
--- presupposition under a binder would escape it.  A type which another
--- underspecified term lies within is left out, since it cannot be stated
--- before that inner term is resolved.
+-- | The types of the underspecified terms which do not depend on a bound
+-- variable; only those can be accommodated globally.
 closedPresuppositions :: U.Preterm -> [DTT.Preterm]
 closedPresuppositions = L.nub . collect
   where
@@ -277,8 +241,7 @@ closedPresuppositions = L.nub . collect
       U.Appvec _ m -> collect m
       U.Ann m _ -> collect m
       _ -> []
-    -- | Whether no variable of the term escapes it, counting the binders of
-    -- the fragment ('Pi', 'Lam', 'Sigma' and 'Lamvec' bind one variable).
+    -- Pi, Lam, Sigma and Lamvec bind one variable
     closed d term = case term of
       U.Var i -> i < d
       U.Pi a b -> closed d a && closed (d + 1) b
