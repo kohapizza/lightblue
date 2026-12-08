@@ -99,9 +99,12 @@ structural = M.fromList [
       UwN.Pi x UwN.Entity (UwN.Pi u (app (var p) (var x)) (app (var q) (var x))))
   , ("each_Det", lam p $ lam q $                                 -- Det
       UwN.Pi x UwN.Entity (UwN.Pi u (app (var p) (var x)) (app (var q) (var x))))
-  -- cardinality determiners are approximated existentially (counts are lost)
-  , ("many_Det", existential), ("several_Det", existential)      -- Det
-  , ("a_few_Det", existential), ("a_lot_of_Det", existential)    -- Det
+  -- as in lightblue: "several" and "a few" are existential (何人か, 数人);
+  -- "many" and "a lot of" are opaque (ほとんど), since an existential
+  -- reading licenses wrong answers (030, 047, 056)
+  , ("several_Det", existential), ("a_few_Det", existential)     -- Det
+  , ("many_Det", opaqueQuantifier "#many")                       -- Det
+  , ("a_lot_of_Det", opaqueQuantifier "#a_lot_of")               -- Det
   , ("neither_Det", lam p $ lam q $                              -- Det
       UwN.Pi x UwN.Entity (UwN.Pi u (app (var p) (var x)) (UwN.Pi y (app (var q) (var x)) UwN.Bot)))
   -- adjectival modification, read intersectively
@@ -130,8 +133,8 @@ structural = M.fromList [
       app (var d) (lam x (UwN.Sigma u (app (var o) (var x)) (app (var p) (var x)))))
   -- PROTOTYPE: the superlative is read as its positive
   , ("OrdSuperl", lam a $ var a)                                 -- A -> Ord
-  -- all_Predet rebuilds universal force from the restrictor (π₁ of the NP);
-  -- "at least" and "most" keep the reading of their noun phrase
+  -- all_Predet and most_Predet rebuild the quantifier from the restrictor
+  -- (π₁ of the NP); "at least" keeps the reading of its noun phrase
   , ("PredetNP", lam d $ lam np $ app (var d) (var np))          -- Predet -> NP -> NP
   , ("all_Predet", lam np $ UwN.Pair                             -- Predet
       (UwN.Proj UwN.Fst (var np))
@@ -139,7 +142,9 @@ structural = M.fromList [
         (UwN.Pi u (app (UwN.Proj UwN.Fst (var np)) (var x))
           (app (var q) (var x)))))
   , ("at_least_Predet", lam np $ var np)                         -- Predet
-  , ("most_Predet", lam np $ var np)                             -- Predet
+  , ("most_Predet", lam np $ UwN.Pair                            -- Predet
+      (UwN.Proj UwN.Fst (var np))
+      (app (opaqueQuantifier "#most") (UwN.Proj UwN.Fst (var np))))
   -- relative clauses, read intersectively
   , ("IdRP", lam p $ var p)                                      -- RP
   , ("RelVP", lam r $ lam vp $ app (var r) (var vp))             -- RP -> VP -> RCl
@@ -205,6 +210,16 @@ existential :: UwN.Preterm
 existential = lam p $ lam q $
   UwN.Sigma x UwN.Entity (UwN.Sigma u (app (var p) (var x)) (app (var q) (var x)))
 
+-- | An opaque constant applied to the scope and the restrictor, as
+-- lightblue's @generalizedQuantifierSR@.  No postulate is given.
+opaqueQuantifier :: T.Text -> UwN.Preterm
+opaqueQuantifier name = lam p $ lam q $
+  app (app (UwN.Con name) (var q)) (var p)
+
+opaqueQuantifiers :: [(String, T.Text)]
+opaqueQuantifiers =
+  [("many_Det", "#many"), ("a_lot_of_Det", "#a_lot_of"), ("most_Predet", "#most")]
+
 -- | The signature of the constants introduced by the given trees.  The
 -- arity of a content word is read off its category tag (@win_V2@ is two place).
 signatureOf :: [PGF.Expr] -> DTT.Signature
@@ -213,8 +228,12 @@ signatureOf exprs = M.toList $ M.fromList $
   [ (T.pack stem, typ)
   | name <- concatMap names exprs
   , (stem, tag) <- maybe [] (:[]) (splitTag name)
-  , typ <- maybe [] (:[]) (lookup tag types) ]
+  , typ <- maybe [] (:[]) (lookup tag types) ] ++
+  [ (constant, quantifierType)
+  | name <- concatMap names exprs
+  , constant <- maybe [] (:[]) (lookup name opaqueQuantifiers) ]
   where
+    quantifierType = DTT.Pi (nPlacePred 1) (DTT.Pi (nPlacePred 1) DTT.Type)
     names expr = case PGF.unApp expr of
                    Just (fun, args) -> PGF.showCId fun : concatMap names args
                    Nothing -> []
