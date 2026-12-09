@@ -124,6 +124,7 @@ library:
   - GF.ToDTS
   - GF.TreebankLoader
   - GF.Inference
+  - GF.Accommodation
 
 executables:
   lightblue:
