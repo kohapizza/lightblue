@@ -16,22 +16,27 @@ from the environment, as in the @gf@ command of the lightblue executable:
 * @FRACAS_TREEBANK@ — path of @FraCaSBankI.gf@
 * @FRACAS_XML@ — path of @fracas.xml@
 
-When either variable is unset the suite reports every test as skipped and
-exits successfully, so that @stack test@ stays green on machines without the
-treebank.
+When either variable is unset the suite reports those tests as skipped, so
+that @stack test@ stays green on machines without the treebank.  The tests of
+'GF.Accommodation' on the examples of the DTS book need no treebank.
 -}
 
 module Main where
 
-import Control.Monad (forM)
-import Data.List (find)
+import Data.List (find, isInfixOf)
 import System.Environment (lookupEnv)
 import System.Exit (exitFailure)
 import qualified System.IO as S
+import qualified Data.Text.Lazy as T              --text
+import qualified ListT                            --list-t
+import qualified PGF                              --gf
+import qualified DTS.UDTTdeBruijn as U            --lightblue
+import qualified DTS.DTTdeBruijn as DTT           --lightblue
 import qualified DTS.QueryTypes as QT             --lightblue
 import qualified DTS.NaturalLanguageInference as NLI --lightblue
 import qualified GF.Inference as GFI              --lightblue
 import qualified GF.TreebankLoader as GFTB        --lightblue
+import qualified GF.Accommodation as Acc          --lightblue
 
 -- | A test case: a problem of the treebank and the verdict wani must reach.
 -- The expectation is the gold answer of @fracas.xml@, written out here so that
@@ -51,6 +56,7 @@ cases = [
   , Case { caseName = "fracas_039", caseProblem = 39, expected = GFTB.Unknown }
   , Case { caseName = "fracas_045", caseProblem = 45, expected = GFTB.Unknown }
   , Case { caseName = "fracas_049", caseProblem = 49, expected = GFTB.Yes }
+  , Case { caseName = "fracas_053", caseProblem = 53, expected = GFTB.Unknown }
   , Case { caseName = "fracas_054", caseProblem = 54, expected = GFTB.Unknown }
   , Case { caseName = "fracas_055", caseProblem = 55, expected = GFTB.Yes }
   , Case { caseName = "fracas_065", caseProblem = 65, expected = GFTB.Unknown }
@@ -70,25 +76,112 @@ prover = NLI.getProver NLI.Wani $ QT.defaultProofSearchSetting {
 main :: IO ()
 main = do
   S.hSetBuffering S.stdout S.NoBuffering
+  units <- mapM report $ [ (name, return outcome) | (name, outcome) <- closureCases ]
+                         ++ [("accommodation_784", accommodation784)]
   treebank <- lookupEnv "FRACAS_TREEBANK"
   answers <- lookupEnv "FRACAS_XML"
-  case (,) <$> treebank <*> answers of
-    Nothing -> putStrLn $ "SKIP: set FRACAS_TREEBANK and FRACAS_XML to run "
-                          ++ "the FraCaS tests (" ++ show (length cases)
-                          ++ " cases skipped)"
+  fracas <- case (,) <$> treebank <*> answers of
+    Nothing -> do
+      putStrLn $ "SKIP: set FRACAS_TREEBANK and FRACAS_XML to run "
+                 ++ "the FraCaS tests (" ++ show (length cases + 1)
+                 ++ " cases skipped)"
+      return []
     Just (treebankPath, xmlPath) -> do
       problems <- GFTB.loadFraCaS treebankPath xmlPath
-      results <- forM cases $ \c -> do
-        putStr $ caseName c ++ ": "
-        outcome <- runCase problems c
-        putStrLn $ either ("FAIL: " ++) (const "ok") outcome
-        return outcome
-      case [err | Left err <- results] of
-        [] -> putStrLn $ show (length results) ++ " case(s) passed"
-        errs -> do
-          putStrLn $ show (length errs) ++ " of " ++ show (length results)
-                     ++ " case(s) failed"
-          exitFailure
+      mapM report $ [ (caseName c, runCase problems c) | c <- cases ]
+                    ++ [("fracas_053_accommodation", accommodation053 problems)]
+  let results = units ++ fracas
+  case [err | Left err <- results] of
+    [] -> putStrLn $ show (length results) ++ " case(s) passed"
+    errs -> do
+      putStrLn $ show (length errs) ++ " of " ++ show (length results)
+                 ++ " case(s) failed"
+      exitFailure
+  where
+    report (name, run) = do
+      putStr $ name ++ ": "
+      outcome <- run
+      putStrLn $ either ("FAIL: " ++) (const "ok") outcome
+      return outcome
+
+-- | (788b) of the DTS book: the king of a nation @w@, where @w@ is bound.
+kingOf :: Int -> DTT.Preterm
+kingOf w = DTT.Sigma DTT.Entity $ DTT.Sigma (DTT.App (DTT.Con "king") (DTT.Var 0))
+             $ DTT.App (DTT.App (DTT.Con "of") (DTT.Var 1)) (DTT.Proj DTT.Fst (DTT.Var (w + 2)))
+
+nation :: DTT.Preterm
+nation = DTT.Sigma DTT.Entity $ DTT.App (DTT.Con "nation") (DTT.Var 0)
+
+-- | Every nation has a king.
+everyNationHasAKing :: DTT.Preterm
+everyNationHasAKing = DTT.Pi nation (kingOf 0)
+
+closureCases :: [(String, Either String ())]
+closureCases = [
+  ("piClosure_784", Acc.piClosure [nation] (kingOf 0) `shouldBe` everyNationHasAKing)
+  , ("piClosure_784_unused_entries",
+     Acc.piClosure [DTT.Entity, nation, DTT.Entity] (kingOf 1) `shouldBe` everyNationHasAKing)
+  , ("piClosure_closed",
+     Acc.piClosure [DTT.Entity, nation] nation `shouldBe` nation)
+  , ("piClosure_indirect_dependency",
+     Acc.piClosure [DTT.Top, isNation 0, DTT.Entity] (certified 1)
+       `shouldBe` DTT.Pi DTT.Entity (DTT.Pi (isNation 0) (certified 0)))
+  ]
+  where
+    isNation i = DTT.App (DTT.Con "nation") (DTT.Var i)
+    certified i = DTT.App (DTT.Con "certified") (DTT.Var i)
+    shouldBe actual expectation
+      | actual == expectation = Right ()
+      | otherwise = Left $ "expected " ++ show expectation ++ " but got " ++ show actual
+
+-- | (784) without the presupposition of "its": no nation cherishes its king.
+-- The proof search for the king fails under the bound nation, so that
+-- "every nation has a king" is added to the signature.
+accommodation784 :: IO (Either String ())
+accommodation784 = case GFI.discourse prover 1 False sig [] [sentence] of
+  GFI.Next _ branches -> do
+    first <- ListT.head branches
+    return $ case first of
+      Nothing -> Left "the felicity check failed"
+      Just branch
+        | GFI.branchAccommodated branch == [(Acc.constantName 1, everyNationHasAKing)] -> Right ()
+        | otherwise -> Left $ "accommodated " ++ show (GFI.branchAccommodated branch)
+  _ -> return $ Left "no sentence to check"
+  where
+    sig = [ ("nation", predicate 1), ("king", predicate 1)
+          , ("of", predicate 2), ("cherish", predicate 2) ]
+    predicate k = foldr (const $ DTT.Pi DTT.Entity) DTT.Type [1 .. (k :: Int)]
+    sentence = GFI.Sentence {
+      GFI.role = "Premise 1"
+      , GFI.tree = PGF.mkStr "No nation cherishes its king."
+      , GFI.preterm = U.Pi (U.toUDTT nation) $ U.Pi
+          (U.App (U.App (U.Con "cherish") (U.Proj U.Fst (U.Asp (U.toUDTT (kingOf 0)))))
+                 (U.Proj U.Fst (U.Var 0)))
+          U.Bot
+      }
+
+-- | The hypothesis of 053 takes "the residents of western countries" from
+-- the constant which the first premise added, and adds only "the right".
+accommodation053 :: [GFTB.Problem] -> IO (Either String ())
+accommodation053 problems =
+  case find ((== 53) . GFTB.problemId) problems of
+    Nothing -> return $ Left "no problem numbered 53"
+    Just problem -> case GFI.translateProblem problem of
+      Left err -> return $ Left $ "translation failed: " ++ err
+      Right translation -> do
+        verdict <- GFI.infer prover 1 1 False translation
+        return $ case verdict of
+          GFI.Infelicitous name -> Left $ "the felicity check of " ++ name ++ " failed"
+          GFI.Felicitous result
+            | added /= [("Premise 1", [first]), ("Hypothesis", [Acc.constantName 2])] ->
+                Left $ "accommodated " ++ show added
+            | not (any (isInfixOf (T.unpack first) . show) hypo) ->
+                Left "the hypothesis does not use the constant of the first premise"
+            | otherwise -> Right ()
+            where
+              first = Acc.constantName 1
+              added = [ (name, map fst constants) | (name, constants) <- GFI.accommodations result ]
+              hypo = take 1 $ GFI.contxt result
 
 -- | Runs one problem end to end.  'Left' describes the failure.
 runCase :: [GFTB.Problem] -> Case -> IO (Either String ())

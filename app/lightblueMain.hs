@@ -488,8 +488,8 @@ gfMain GFOptions{..} = do
           , "Accommodation: " ++ case verdict of
               GFI.Felicitous result | accs@(_:_) <- GFI.accommodations result ->
                 L.intercalate "; "
-                  [ name ++ " +{" ++ T.unpack (T.toText typ) ++ "}"
-                  | (name, typs) <- accs, typ <- typs ]
+                  [ name ++ " +{" ++ T.unpack constant ++ " : " ++ T.unpack (T.toText typ) ++ "}"
+                  | (name, constants) <- accs, (constant, typ) <- constants ]
               _ -> "(none)" ]
         section handle "[Settings]"
         plain handle $ L.intercalate "\n"
