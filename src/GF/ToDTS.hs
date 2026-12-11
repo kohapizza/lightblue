@@ -89,21 +89,14 @@ structural = M.fromList [
       UwN.Sigma x UwN.Entity (UwN.Sigma u (app (var p) (var x)) (app (var q) (var x))))
   , ("someSg_Det", lam p $ lam q $                               -- Det
       UwN.Sigma x UwN.Entity (UwN.Sigma u (app (var p) (var x)) (app (var q) (var x))))
-  -- negation is written as -> Bot: the type checker has no rule for Not
-  , ("no_Quant", lam p $ lam q $                                 -- Quant
-      UwN.Pi x UwN.Entity (UwN.Pi u (app (var p) (var x)) (UwN.Pi y (app (var q) (var x)) UwN.Bot)))
-  , ("every_Det", lam p $ lam q $                                -- Det
-      UwN.Pi x UwN.Entity (UwN.Pi u (app (var p) (var x)) (app (var q) (var x))))
+  , ("no_Quant", negUniversal)                                   -- Quant
+  , ("every_Det", universal)                                     -- Det
   -- "both" and "neither" drop their presupposition of exactly two
-  , ("both_Det", lam p $ lam q $                                 -- Det
-      UwN.Pi x UwN.Entity (UwN.Pi u (app (var p) (var x)) (app (var q) (var x))))
-  , ("each_Det", lam p $ lam q $                                 -- Det
-      UwN.Pi x UwN.Entity (UwN.Pi u (app (var p) (var x)) (app (var q) (var x))))
+  , ("both_Det", universal), ("each_Det", universal)             -- Det
   -- cardinality determiners are approximated existentially (counts are lost)
   , ("many_Det", existential), ("several_Det", existential)      -- Det
   , ("a_few_Det", existential), ("a_lot_of_Det", existential)    -- Det
-  , ("neither_Det", lam p $ lam q $                              -- Det
-      UwN.Pi x UwN.Entity (UwN.Pi u (app (var p) (var x)) (UwN.Pi y (app (var q) (var x)) UwN.Bot)))
+  , ("neither_Det", negUniversal)                                -- Det
   -- adjectival modification, read intersectively
   , ("PositA", lam a $ var a)                                    -- A -> AP
   , ("AdjCN", lam a $ lam p $ lam x $                            -- AP -> CN -> CN
@@ -135,9 +128,7 @@ structural = M.fromList [
   , ("PredetNP", lam d $ lam np $ app (var d) (var np))          -- Predet -> NP -> NP
   , ("all_Predet", lam np $ UwN.Pair                             -- Predet
       (UwN.Proj UwN.Fst (var np))
-      (lam q $ UwN.Pi x UwN.Entity
-        (UwN.Pi u (app (UwN.Proj UwN.Fst (var np)) (var x))
-          (app (var q) (var x)))))
+      (app universal (UwN.Proj UwN.Fst (var np))))
   , ("at_least_Predet", lam np $ var np)                         -- Predet
   , ("most_Predet", lam np $ var np)                             -- Predet
   -- relative clauses, read intersectively
@@ -204,6 +195,21 @@ structural = M.fromList [
 existential :: UwN.Preterm
 existential = lam p $ lam q $
   UwN.Sigma x UwN.Entity (UwN.Sigma u (app (var p) (var x)) (app (var q) (var x)))
+
+-- | @(u:(x:entity) × p(x)) → q(π1 u)@.  The restrictor is one Sigma, as in
+-- (784) of the DTS book, so that a presupposition in the scope depends on u
+-- and its accommodation keeps the restrictor.
+universal :: UwN.Preterm
+universal = lam p $ lam q $
+  UwN.Pi u (UwN.Sigma x UwN.Entity (app (var p) (var x)))
+    (app (var q) (UwN.Proj UwN.Fst (var u)))
+
+-- | @(u:(x:entity) × p(x)) → q(π1 u) → ⊥@, written with Bot since the type
+-- checker has no rule for Not.
+negUniversal :: UwN.Preterm
+negUniversal = lam p $ lam q $
+  UwN.Pi u (UwN.Sigma x UwN.Entity (app (var p) (var x)))
+    (UwN.Pi y (app (var q) (UwN.Proj UwN.Fst (var u))) UwN.Bot)
 
 -- | The signature of the constants introduced by the given trees.  The
 -- arity of a content word is read off its category tag (@win_V2@ is two place).
