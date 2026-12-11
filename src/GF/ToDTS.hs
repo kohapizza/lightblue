@@ -124,13 +124,12 @@ structural = M.fromList [
   -- PROTOTYPE: the superlative is read as its positive
   , ("OrdSuperl", lam a $ var a)                                 -- A -> Ord
   -- all_Predet rebuilds universal force from the restrictor (π₁ of the NP);
-  -- "at least" and "most" keep the reading of their noun phrase
+  -- "at least" keeps the reading of its noun phrase
   , ("PredetNP", lam d $ lam np $ app (var d) (var np))          -- Predet -> NP -> NP
-  , ("all_Predet", lam np $ UwN.Pair                             -- Predet
-      (UwN.Proj UwN.Fst (var np))
-      (app universal (UwN.Proj UwN.Fst (var np))))
+  , ("all_Predet", universalNP)                                  -- Predet
   , ("at_least_Predet", lam np $ var np)                         -- Predet
-  , ("most_Predet", lam np $ var np)                             -- Predet
+  -- PROTOTYPE: "most" is approximated by "all"
+  , ("most_Predet", universalNP)                                 -- Predet
   -- relative clauses, read intersectively
   , ("IdRP", lam p $ var p)                                      -- RP
   , ("RelVP", lam r $ lam vp $ app (var r) (var vp))             -- RP -> VP -> RCl
@@ -203,6 +202,11 @@ universal :: UwN.Preterm
 universal = lam p $ lam q $
   UwN.Pi u (UwN.Sigma x UwN.Entity (app (var p) (var x)))
     (app (var q) (UwN.Proj UwN.Fst (var u)))
+
+-- | A noun phrase with universal force over its restrictor.
+universalNP :: UwN.Preterm
+universalNP = lam np $ UwN.Pair (UwN.Proj UwN.Fst (var np))
+  (app universal (UwN.Proj UwN.Fst (var np)))
 
 -- | @(u:(x:entity) × p(x)) → q(π1 u) → ⊥@, written with Bot since the type
 -- checker has no rule for Not.
