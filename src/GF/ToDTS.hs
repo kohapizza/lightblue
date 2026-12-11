@@ -80,7 +80,8 @@ structural :: M.Map String UwN.Preterm
 structural = M.fromList [
   -- phrases and clauses
   ("Sentence", lam s (var s))                                    -- S -> Phr
-  , ("UseCl", lam t $ lam pl $ lam c $ var c)                    -- Temp -> Pol -> Cl -> S
+  -- the polarity takes the whole clause, subject quantifier included
+  , ("UseCl", lam t $ lam pl $ lam c $ app (var pl) (var c))     -- Temp -> Pol -> Cl -> S
   , ("PredVP", lam np $ lam vp $                                 -- NP -> VP -> Cl
       app (UwN.Proj UwN.Snd (var np)) (var vp))
   -- noun phrases
@@ -155,7 +156,8 @@ structural = M.fromList [
   -- relative clauses, read intersectively
   , ("IdRP", lam p $ var p)                                      -- RP
   , ("RelVP", lam r $ lam vp $ app (var r) (var vp))             -- RP -> VP -> RCl
-  , ("UseRCl", lam t $ lam pl $ lam c $ var c)                   -- Temp -> Pol -> RCl -> RS
+  , ("UseRCl", lam t $ lam pl $ lam c $ lam x $                  -- Temp -> Pol -> RCl -> RS
+      app (var pl) (app (var c) (var x)))
   , ("RelCN", lam p $ lam c $ lam x $                            -- CN -> RS -> CN
       UwN.Sigma u (app (var p) (var x)) (app (var c) (var x)))
   -- verb phrases
@@ -199,7 +201,7 @@ structural = M.fromList [
       app (UwN.Proj UwN.Snd (var np)) (lam y (app (app (var n) (var y)) (var x))))
   , ("SentCN", lam n $ lam c $ lam x $                           -- CN -> SC -> CN
       UwN.Sigma u (app (var n) (var x)) (app (var c) (var x)))
-  -- number, polarity and tense are ignored (no generic plurals, e.g. 013)
+  -- number and tense are ignored (no generic plurals, e.g. 013)
   , ("NumSg", UwN.Unit)
   , ("NumPl", UwN.Unit)
   -- PROTOTYPE: "three N" is read existentially, sound only as a lower
@@ -207,7 +209,8 @@ structural = M.fromList [
   , ("NumCard", lam n $ UwN.Unit)
   , ("NumNumeral", lam n $ UwN.Unit)
   , ("N_two", UwN.Unit), ("N_three", UwN.Unit), ("N_ten", UwN.Unit)
-  , ("PPos", UwN.Unit)
+  , ("PPos", lam s $ var s)                                      -- Pol
+  , ("PNeg", lam s $ UwN.Pi u (var s) UwN.Bot)                   -- Pol
   , ("Past", UwN.Unit)
   , ("Present", UwN.Unit)
   , ("Future", UwN.Unit)
