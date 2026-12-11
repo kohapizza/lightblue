@@ -147,6 +147,19 @@ translationCases = [
      case translated "DetCN (DetQuant no_Quant NumSg) (UseN representative_N)" of
        Just (Right _) -> Right ()
        other -> Left $ "expected a translation but got " ++ show other)
+  -- 147: "Bill didn't [speak to Mary on Monday]", with a plain verb phrase
+  , ("fracas_147_negated_clause",
+     case translated "Sentence (UseCl Past PNeg (PredVP (UsePN bill_PN) (UseV sing_V)))" of
+       Just (Right t) | t == U.Pi (U.App (U.Con "sing") (U.Con "bill")) U.Bot -> Right ()
+       other -> Left $ "expected sing(bill) -> Bot but got " ++ show other)
+  , ("negation_scopes_over_subject",
+     case translated "Sentence (UseCl Past PNeg (PredVP (DetCN every_Det (UseN delegate_N)) (UseV sing_V)))" of
+       Just (Right (U.Pi (U.Pi _ _) U.Bot)) -> Right ()
+       other -> Left $ "expected (every ...) -> Bot but got " ++ show other)
+  , ("negated_relative_clause",
+     case translated "DetCN (DetQuant IndefArt NumSg) (RelCN (UseN tenor_N) (UseRCl Present PNeg (RelVP IdRP (UseV sing_V))))" of
+       Just (Right t) | "¬(sing" `isInfixOf` show t -> Right ()
+       other -> Left $ "expected a negated restriction but got " ++ show other)
   ]
   where translated s = ToDTS.gfToDts <$> PGF.readExpr s
 
