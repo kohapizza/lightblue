@@ -38,6 +38,22 @@ python3 examples/gf-multilingual/run.py
 
 `Demo.pgf` and the intermediate files go to `build/`, which is not tracked.
 
+## Step-by-step demo
+
+`demo.py` runs one language and prints each step: the trees, the semantic
+representations, the type check, the proof search and the verdict. It then
+opens the proof diagram in a browser.
+
+```bash
+python3 examples/gf-multilingual/demo.py Fin
+```
+
+The three sentences are read from the terminal; an empty line takes the
+sentence of `sentences.txt`. A capital first letter and a final period are
+accepted. Of the trees of a sentence, the one with the fewest definite noun
+phrases is used. `--pause` sets the wait between the steps, and `--no-open`
+skips the browser.
+
 ## Results
 
 Every language gives the verdict Yes, which is the gold answer.
