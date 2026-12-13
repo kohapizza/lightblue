@@ -49,10 +49,14 @@ def infer(trees, cache, answers):
         with open(bank, "w", encoding="utf-8") as f:
             for label, tree in zip(LABELS, trees):
                 f.write("lin %s = (%s);\n" % (label, tree))
-        out = subprocess.run(["stack", "exec", "lightblue", "--", "gf", "--treebank", bank, "--answers", answers]
-                             + OPTIONS, capture_output=True, text=True, check=True).stdout
+        command = ["stack", "exec", "lightblue", "--", "gf", "--treebank", bank, "--answers", answers] + OPTIONS
+        out = subprocess.run(command, capture_output=True, text=True, check=True).stdout
         out = re.sub(r"(?m)^(treebank|answers): .*$", r"\1: (omitted)", out)
-        cache[trees] = out
+        page = bank[:-len(".gf")] + ".html"
+        subprocess.run(command + ["-s", "html", "-o", page], capture_output=True, check=True)
+        with open(page, encoding="utf-8") as f:
+            html = f.read().replace(bank, "(omitted)").replace(answers, "(omitted)")
+        cache[trees] = (out, html)
     return cache[trees]
 
 
@@ -77,18 +81,22 @@ def main():
     for lang in LANGS:
         parses = [parse(pgf, lang, s) for s in sentences[lang]]
         combos = sorted(itertools.product(*parses), key=lambda c: "".join(c).count("DefArt"))
-        outs = [infer(c, cache, answers) for c in combos]
+        runs = [infer(c, cache, answers) for c in combos]
+        outs = [text for text, _ in runs]
         verdicts = sorted(set(field(o, "Prediction") for o in outs))
         rows.append("| %s | %s | %s | %d | %s |" % (NAMES[lang], sentences[lang][0].replace(" ", "") if lang in ("Jpn", "Chi") else sentences[lang][0],
                                                    " / ".join(str(len(p)) for p in parses), len(combos), ", ".join(verdicts)))
         for n, (c, o) in enumerate(zip(combos, outs), 1):
             details.append("| %s | %d | %s | %s | %s |" % (NAMES[lang], n, " / ".join(str(t.count("DefArt")) for t in (c[0], c[2])),
                                                         field(o, "Prediction"), field(o, "Accommodation")))
-        with open(os.path.join(RESULTS, lang + ".txt"), "w", encoding="utf-8") as f:
-            f.write(outs[0])
+        saved = [(lang, runs[0])]
         if len(combos) > 1 and "DefArt" in "".join(combos[-1]):
-            with open(os.path.join(RESULTS, lang + "-definite.txt"), "w", encoding="utf-8") as f:
-                f.write(outs[-1])
+            saved.append((lang + "-definite", runs[-1]))
+        for name, (text, html) in saved:
+            with open(os.path.join(RESULTS, name + ".txt"), "w", encoding="utf-8") as f:
+                f.write(text)
+            with open(os.path.join(RESULTS, name + ".html"), "w", encoding="utf-8") as f:
+                f.write(html)
     with open(os.path.join(RESULTS, "summary.md"), "w", encoding="utf-8") as f:
         f.write("# FraCaS 049 in nine languages\n\n")
         f.write("Gold answer: Yes. Options: `%s`. Distinct tree triples: %d.\n\n" % (" ".join(OPTIONS), len(cache)))

@@ -20,7 +20,9 @@ content words and three sentences.
 - `results/`: the output of `run.py`. `summary.md` lists the verdicts.
   `<Lang>.txt` holds the trees, the semantic representations and the proof
   diagrams of the combination with the fewest definite noun phrases, and
-  `<Lang>-definite.txt` those of the combination with the most.
+  `<Lang>-definite.txt` those of the combination with the most. The `.html`
+  files hold the same results with the diagrams drawn in MathML; open them in
+  a browser.
 
 ## How to run
 
