@@ -1,0 +1,112 @@
+----------------------------------------------------------------------------------------------------
+------[FraCaS 49, section 1]------------------------------------------------------------------------
+Premise 1: A Swede won a Nobel prize.
+Premise 2: Every Swede is a Scandinavian.
+Hypothesis: A Scandinavian won a Nobel prize.
+------[Result]--------------------------------------------------------------------------------------
+Prediction: Yes
+Gold: Yes
+Paths: 1 (Yes 1)
+Accommodation: Premise 1 +{@acc1 : (Σ entity)(nobel_prize 0)}; Premise 1 +{@acc2 : (Σ entity)(swede 0)}
+------[Settings]------------------------------------------------------------------------------------
+prover: Wani
+ntypecheck: 1
+nproof: 1
+maxdepth: 7
+maxtime: 60
+treebank: (omitted)
+answers: (omitted)
+------[Abstract syntax trees]-----------------------------------------------------------------------
+Premise 1:
+  (Sentence
+    (UseCl
+      Past
+      PPos
+      (PredVP
+        (DetCN (DetQuant DefArt NumSg) (UseN swede_N))
+        (ComplSlash
+          (SlashV2a win_V2)
+          (DetCN (DetQuant DefArt NumSg) (UseN nobel_prize_N))))))
+Premise 2:
+  (Sentence
+    (UseCl
+      Present
+      PPos
+      (PredVP
+        (DetCN every_Det (UseN swede_N))
+        (UseComp (CompCN (UseN scandinavian_N))))))
+Hypothesis:
+  (Sentence
+    (UseCl
+      Past
+      PPos
+      (PredVP
+        (DetCN (DetQuant DefArt NumSg) (UseN scandinavian_N))
+        (ComplSlash
+          (SlashV2a win_V2)
+          (DetCN (DetQuant DefArt NumSg) (UseN nobel_prize_N))))))
+------[Signature]-----------------------------------------------------------------------------------
+win:(x0:entity)→ (x1:entity)→ type, swede:(x0:entity)→ type, scandinavian:(x0:entity)→ type, of:(x0:entity)→ (x1:entity)→ type, nobel_prize:(x0:entity)→ type
+------[Semantic representations]--------------------------------------------------------------------
+Premise 1 =
+win(π1(@(x1:entity)✕swede(x1)),π1(@(x0:entity)✕nobel_prize(x0)))
+Premise 2 =
+(u0:(x0:entity)✕swede(x0))→ scandinavian(π1(u0))
+Hypothesis =
+win(π1(@(x1:entity)✕scandinavian(x1)),π1(@(x0:entity)✕nobel_prize(x0)))
+------[Type check query for Premise 1]--------------------------------------------------------------
+ |- win(π1(@(x1:entity)✕swede(x1)),π1(@(x0:entity)✕nobel_prize(x0))):type
+------[Type check diagram for Premise 1]------------------------------------------------------------
+(PiE)  |- win(π1(@acc2),π1(@acc1)):type
+  (PiE)  |- win(π1(@acc1)):(x0:entity)→ type
+    (Con)  |- win:(x0:entity)→ (x1:entity)→ type
+    (SigmaE)  |- π1(@acc1):entity
+      (Var)  |- @acc1:(x0:entity)✕nobel_prize(x0)
+        (Con)  |- @acc1:(x0:entity)✕nobel_prize(x0)
+  (SigmaE)  |- π1(@acc2):entity
+    (Var)  |- @acc2:(x0:entity)✕swede(x0)
+      (Con)  |- @acc2:(x0:entity)✕swede(x0)
+
+------[Type check query for Premise 2]--------------------------------------------------------------
+s0:win(π1(@acc2),π1(@acc1)) |- (u0:(x0:entity)✕swede(x0))→ scandinavian(π1(u0)):type
+------[Type check diagram for Premise 2]------------------------------------------------------------
+(PiF) s0:win(π1(@acc2),π1(@acc1)) |- (u0:(x0:entity)✕swede(x0))→ scandinavian(π1(u0)):type
+  (SigmaF) s0:win(π1(@acc2),π1(@acc1)) |- (x0:entity)✕swede(x0):type
+    (EnumF) s0:win(π1(@acc2),π1(@acc1)) |- entity:type
+    (PiE) s0:win(π1(@acc2),π1(@acc1)), s1:entity |- swede(s1):type
+      (Con) s0:win(π1(@acc2),π1(@acc1)), s1:entity |- swede:(x0:entity)→ type
+      (Var) s0:win(π1(@acc2),π1(@acc1)), s1:entity |- s1:entity
+  (PiE) s0:win(π1(@acc2),π1(@acc1)), s1:(x0:entity)✕swede(x0) |- scandinavian(π1(s1)):type
+    (Con) s0:win(π1(@acc2),π1(@acc1)), s1:(x0:entity)✕swede(x0) |- scandinavian:(x1:entity)→ type
+    (SigmaE) s0:win(π1(@acc2),π1(@acc1)), s1:(x0:entity)✕swede(x0) |- π1(s1):entity
+      (Var) s0:win(π1(@acc2),π1(@acc1)), s1:(x0:entity)✕swede(x0) |- s1:(x1:entity)✕swede(x1)
+
+------[Type check query for Hypothesis]-------------------------------------------------------------
+s0:win(π1(@acc2),π1(@acc1)), s1:(u0:(x0:entity)✕swede(x0))→ scandinavian(π1(u0)) |- win(π1(@(x2:entity)✕scandinavian(x2)),π1(@(x1:entity)✕nobel_prize(x1))):type
+------[Type check diagram for Hypothesis]-----------------------------------------------------------
+(PiE) s0:win(π1(@acc2),π1(@acc1)), s1:(u0:(x0:entity)✕swede(x0))→ scandinavian(π1(u0)) |- win(π1((π1(@acc2),s1(@acc2))),π1(@acc1)):type
+  (PiE) s0:win(π1(@acc2),π1(@acc1)), s1:(u0:(x0:entity)✕swede(x0))→ scandinavian(π1(u0)) |- win(π1(@acc1)):(x1:entity)→ type
+    (Con) s0:win(π1(@acc2),π1(@acc1)), s1:(u0:(x0:entity)✕swede(x0))→ scandinavian(π1(u0)) |- win:(x1:entity)→ (x2:entity)→ type
+    (SigmaE) s0:win(π1(@acc2),π1(@acc1)), s1:(u0:(x0:entity)✕swede(x0))→ scandinavian(π1(u0)) |- π1(@acc1):entity
+      (Var) s0:win(π1(@acc2),π1(@acc1)), s1:(u0:(x0:entity)✕swede(x0))→ scandinavian(π1(u0)) |- @acc1:(x1:entity)✕nobel_prize(x1)
+        (Con) s0:win(π1(@acc2),π1(@acc1)), s1:(u0:(x0:entity)✕swede(x0))→ scandinavian(π1(u0)) |- @acc1:(x1:entity)✕nobel_prize(x1)
+  (SigmaE) s0:win(π1(@acc2),π1(@acc1)), s1:(u0:(x0:entity)✕swede(x0))→ scandinavian(π1(u0)) |- π1((π1(@acc2),s1(@acc2))):entity
+    (SigmaI) s0:win(π1(@acc2),π1(@acc1)), s1:(u0:(x0:entity)✕swede(x0))→ scandinavian(π1(u0)) |- (π1(@acc2),s1(@acc2)):(x1:entity)✕scandinavian(x1)
+      (Var) s0:win(π1(@acc2),π1(@acc1)), s1:(u0:(x0:entity)✕swede(x0))→ scandinavian(π1(u0)) |- π1(@acc2):entity
+        (SigmaE) s0:win(π1(@acc2),π1(@acc1)), s1:(u0:(x0:entity)✕swede(x0))→ scandinavian(π1(u0)) |- π1(@acc2):entity
+          (Var) s0:win(π1(@acc2),π1(@acc1)), s1:(u0:(x0:entity)✕swede(x0))→ scandinavian(π1(u0)) |- Error in fromDeBruijn: a variable 3 not found in [VarName 's' 1,VarName 's' 0]:(x1:entity)✕swede(x1)
+      (PiE) s0:win(π1(@acc2),π1(@acc1)), s1:(u0:(x0:entity)✕swede(x0))→ scandinavian(π1(u0)) |- s1(@acc2):scandinavian(π1(@acc2))
+        (Var) s0:win(π1(@acc2),π1(@acc1)), s1:(u0:(x0:entity)✕swede(x0))→ scandinavian(π1(u0)) |- s1:(u1:(x1:entity)✕swede(x1))→ scandinavian(π1(u1))
+        (Var) s0:win(π1(@acc2),π1(@acc1)), s1:(u0:(x0:entity)✕swede(x0))→ scandinavian(π1(u0)) |- @acc2:(x1:entity)✕swede(x1)
+          (Con) s0:win(π1(@acc2),π1(@acc1)), s1:(u0:(x0:entity)✕swede(x0))→ scandinavian(π1(u0)) |- @acc2:(x1:entity)✕swede(x1)
+
+------[Positive proof search query]-----------------------------------------------------------------
+s0:win(π1(@acc2),π1(@acc1)), s1:(u0:(x0:entity)✕swede(x0))→ scandinavian(π1(u0)) |- ?:win(π1((π1(@acc2),s1(@acc2))),π1(@acc1))
+1 proof diagram(s) found
+------[Positive proof diagram 1]--------------------------------------------------------------------
+(Var) s0:win(π1(@acc2),π1(@acc1)), s1:(u0:(x0:entity)✕swede(x0))→ scandinavian(π1(u0)) |- s0:win(π1(@acc2),π1(@acc1))
+  (Var) s0:win(π1(@acc2),π1(@acc1)), s1:(u0:(x0:entity)✕swede(x0))→ scandinavian(π1(u0)) |- s0:win(π1(@acc2),π1(@acc1))
+
+------[Negative proof search query]-----------------------------------------------------------------
+s0:win(π1(@acc2),π1(@acc1)), s1:(u0:(x0:entity)✕swede(x0))→ scandinavian(π1(u0)) |- ?:¬win(π1((π1(@acc2),s1(@acc2))),π1(@acc1))
+0 proof diagram(s) found

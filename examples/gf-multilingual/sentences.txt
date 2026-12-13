@@ -1,0 +1,27 @@
+DemoChi: 一 个 瑞 典 人 获 得 了 一 个 诺 贝 尔 奖
+DemoDut: een Zweed won een Nobelprijs
+DemoEng: a Swede won a Nobel prize
+DemoFin: ruotsalainen voitti Nobel-palkinnon
+DemoFre: un Suédois a gagné un prix Nobel
+DemoGer: ein Schwede gewann einen Nobelpreis
+DemoJpn: スウェーデン人 は ノーベル賞 を 取りました
+DemoSpa: un sueco ha ganado un premio Nobel
+DemoSwe: en svensk vann ett nobelpris
+DemoChi: 每 个 瑞 典 人 是 斯 堪 的 纳 维 亚 人
+DemoDut: elke Zweed is een Scandinaviër
+DemoEng: every Swede is a Scandinavian
+DemoFin: jokainen ruotsalainen on skandinaavi
+DemoFre: chaque Suédois est un Scandinave
+DemoGer: jeder Schwede ist ein Skandinavier
+DemoJpn: 全ての スウェーデン人 は スカンジナビア人 です
+DemoSpa: cada sueco es un escandinavo
+DemoSwe: varje svensk är en skandinav
+DemoChi: 一 个 斯 堪 的 纳 维 亚 人 获 得 了 一 个 诺 贝 尔 奖
+DemoDut: een Scandinaviër won een Nobelprijs
+DemoEng: a Scandinavian won a Nobel prize
+DemoFin: skandinaavi voitti Nobel-palkinnon
+DemoFre: un Scandinave a gagné un prix Nobel
+DemoGer: ein Skandinavier gewann einen Nobelpreis
+DemoJpn: スカンジナビア人 は ノーベル賞 を 取りました
+DemoSpa: un escandinavo ha ganado un premio Nobel
+DemoSwe: en skandinav vann ett nobelpris
