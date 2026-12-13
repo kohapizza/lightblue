@@ -196,16 +196,13 @@ existential :: UwN.Preterm
 existential = lam p $ lam q $
   UwN.Sigma x UwN.Entity (UwN.Sigma u (app (var p) (var x)) (app (var q) (var x)))
 
--- | @(u:(x:entity) × p(x)) → q(π1 u)@.  The restrictor is one Sigma, as in
--- (784) of the DTS book, so that a presupposition in the scope depends on u
--- and its accommodation keeps the restrictor.
+-- | (u:(x:entity) × p(x)) → q(π1 u)
 universal :: UwN.Preterm
 universal = lam p $ lam q $
   UwN.Pi u (UwN.Sigma x UwN.Entity (app (var p) (var x)))
     (app (var q) (UwN.Proj UwN.Fst (var u)))
 
--- | @(u:(x:entity) × p(x)) → q(π1 u) → ⊥@, written with Bot since the type
--- checker has no rule for Not.
+-- | (u:(x:entity) × p(x)) → q(π1 u) → ⊥
 negUniversal :: UwN.Preterm
 negUniversal = lam p $ lam q $
   UwN.Pi u (UwN.Sigma x UwN.Entity (app (var p) (var x)))
