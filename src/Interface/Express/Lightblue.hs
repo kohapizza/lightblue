@@ -79,12 +79,15 @@ defaultParseSettingForInference = do
   return $ CP.ParseSetting jpOptions 24 1 1 5 True Nothing False False
 
 
--- beamとsentenceのみ用いてchartを得る
-parse :: Int           -- ^ The beam width
+-- ParseSetting（無ければ既定値）と beam と sentence を用いて chart を得る
+parse :: Maybe CP.ParseSetting -- ^ The ParseSetting given on the command line, if any
+          -> Int           -- ^ The beam width
           -> T.Text        -- ^ A sentence to be parsed
           -> IO CP.Chart   -- ^ The resulting CYK-chart
-parse beam sentence = do
-    useOnlybeamParseSetting <- trace ("useOnlybeamParseSetting") defaultParseSetting' beam
+parse mps beam sentence = do
+    useOnlybeamParseSetting <- case mps of
+      Just ps -> return $ ps { CP.beamWidth = beam }
+      Nothing -> trace ("useOnlybeamParseSetting") defaultParseSetting' beam
     chart <- trace ("chart") CP.parse useOnlybeamParseSetting sentence 
     return chart
 
@@ -93,7 +96,7 @@ parse beam sentence = do
 parseWithTypeCheck :: Int -> T.Text -> IO NLI.ParseResult
 parseWithTypeCheck beam sentence = do
   useOnlybeamParseSetting <- defaultParseSetting' beam -- useOnlybeamParseSetting :: CP.ParseSetting
-  let prover = NLI.getProver NLI.Wani $ QT.ProofSearchSetting Nothing Nothing (Just QT.Classical) (-1) True False False Nothing
+  let prover = NLI.getProver NLI.Wani $ QT.ProofSearchSetting Nothing Nothing (Just QT.Classical) (-1) True False False Nothing False
   let parseResult = NLI.parseWithTypeCheck useOnlybeamParseSetting prover [("dummy",DTT.Entity)] [] $ T.lines sentence
   return parseResult
 
@@ -102,7 +105,7 @@ parseWithTypeCheck beam sentence = do
 parseWithTypeCheck3 :: [T.Text] -> IO NLI.ParseResult
 parseWithTypeCheck3 discource = do
   parseSetting <- defaultParseSettingForInference
-  let prover = NLI.getProver NLI.Wani $ QT.ProofSearchSetting Nothing Nothing (Just QT.Classical) (-1) True False False Nothing
+  let prover = NLI.getProver NLI.Wani $ QT.ProofSearchSetting Nothing Nothing (Just QT.Classical) (-1) True False False Nothing False
   let parseResult = NLI.parseWithTypeCheck parseSetting prover [("dummy",DTT.Entity)] [] discource
   return parseResult
   
