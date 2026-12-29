@@ -37,6 +37,7 @@ import qualified DTS.NaturalLanguageInference as NLI --lightblue
 import qualified GF.Inference as GFI              --lightblue
 import qualified GF.TreebankLoader as GFTB        --lightblue
 import qualified GF.Accommodation as Acc          --lightblue
+import qualified GF.ToDTS as ToDTS                --lightblue
 
 -- | A test case: a problem of the treebank and the verdict wani must reach.
 -- The expectation is the gold answer of @fracas.xml@, written out here so that
@@ -76,7 +77,7 @@ prover = NLI.getProver NLI.Wani $ QT.defaultProofSearchSetting {
 main :: IO ()
 main = do
   S.hSetBuffering S.stdout S.NoBuffering
-  units <- mapM report $ [ (name, return outcome) | (name, outcome) <- closureCases ]
+  units <- mapM report $ [ (name, return outcome) | (name, outcome) <- closureCases ++ translationCases ]
                          ++ [("accommodation_784", accommodation784)]
   treebank <- lookupEnv "FRACAS_TREEBANK"
   answers <- lookupEnv "FRACAS_XML"
@@ -133,6 +134,21 @@ closureCases = [
     shouldBe actual expectation
       | actual == expectation = Right ()
       | otherwise = Left $ "expected " ++ show expectation ++ " but got " ++ show actual
+
+-- | Translations which need no treebank.
+translationCases :: [(String, Either String ())]
+translationCases = [
+  -- 317: "No two representatives have read it at the same time."
+  ("fracas_317_no_two_unsupported",
+   case translated "DetCN (DetQuant no_Quant (NumCard (NumNumeral N_two))) (UseN representative_N)" of
+     Just (Left (ToDTS.UnsupportedFunction _)) -> Right ()
+     other -> Left $ "expected an unsupported function but got " ++ show other)
+  , ("no_singular_supported",
+     case translated "DetCN (DetQuant no_Quant NumSg) (UseN representative_N)" of
+       Just (Right _) -> Right ()
+       other -> Left $ "expected a translation but got " ++ show other)
+  ]
+  where translated s = ToDTS.gfToDts <$> PGF.readExpr s
 
 -- | (784) without the presupposition of "its": no nation cherishes its king.
 -- The proof search for the king fails under the bound nation, so that

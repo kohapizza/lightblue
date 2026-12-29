@@ -51,10 +51,22 @@ gfToDts expr = U.betaReduce <$> translate expr
 translate :: PGF.Expr -> Either TranslationError U.Preterm
 translate expr = case PGF.unApp expr of
   Nothing -> Left $ MalformedTree $ PGF.showExpr [] expr
-  Just (fun, args) -> case interpret fun of
-    Nothing -> Left $ UnsupportedFunction $
-                 PGF.showCId fun ++ "/" ++ show (length args)
-    Just meaning -> foldl U.App meaning <$> mapM translate args
+  Just (fun, args)
+    | noWithNumeral (PGF.showCId fun) args ->
+        Left $ UnsupportedFunction "no_Quant with NumCard"
+    | otherwise -> case interpret fun of
+        Nothing -> Left $ UnsupportedFunction $
+                     PGF.showCId fun ++ "/" ++ show (length args)
+        Just meaning -> foldl U.App meaning <$> mapM translate args
+
+-- | "no two N" would be read as "no N", which is far stronger, since the
+-- number is ignored: unsupported until cardinalities are handled.
+noWithNumeral :: String -> [PGF.Expr] -> Bool
+noWithNumeral fun args = case args of
+  (quant:num:_) | fun `elem` ["DetQuant", "DetQuantOrd"] ->
+    headIs "no_Quant" quant && headIs "NumCard" num
+  _ -> False
+  where headIs name e = maybe False ((== name) . PGF.showCId . fst) (PGF.unApp e)
 
 -- | The interpretation of an abstract function, if the fragment covers it.
 interpret :: PGF.CId -> Maybe U.Preterm
