@@ -12,7 +12,6 @@ module GF.Accommodation (
   piClosure
   , underspecifiedTerms
   , constantName
-  , isAccommodated
   , FailedSearch
   , firstOrFailures
   ) where
@@ -61,12 +60,9 @@ underspecifiedTerms term = case term of
   U.Ann m _ -> underspecifiedTerms m
   _ -> 0
 
--- | The name of the n-th accommodated constant.  No GF identifier contains @\@@.
+-- | The name of the n-th accommodated constant.
 constantName :: Int -> DTT.ConName
-constantName n = T.pack $ "@acc" ++ show n
-
-isAccommodated :: DTT.ConName -> Bool
-isAccommodated = T.isPrefixOf "@acc"
+constantName n = T.pack $ "acc" ++ show n
 
 -- | The context and the type of a proof search which found nothing.
 type FailedSearch = (DTT.Context, DTT.Preterm)
