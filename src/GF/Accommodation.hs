@@ -12,14 +12,12 @@ module GF.Accommodation (
   piClosure
   , underspecifiedTerms
   , constantName
-  , isAccommodated
   , FailedSearch
   , firstOrFailures
   ) where
 
 import Control.Monad (unless)             --base
 import Control.Monad.IO.Class (liftIO)    --base
-import Data.Char (isDigit)                --base
 import Data.IORef (IORef, newIORef, readIORef, modifyIORef)  --base
 import qualified Data.Text.Lazy as T      --text
 import qualified ListT                    --list-t
@@ -65,12 +63,6 @@ underspecifiedTerms term = case term of
 -- | The name of the n-th accommodated constant.
 constantName :: Int -> DTT.ConName
 constantName n = T.pack $ "acc" ++ show n
-
--- | Whether a name is @acc@ followed by a number, unlike e.g. @accountant@.
-isAccommodated :: DTT.ConName -> Bool
-isAccommodated name = case T.stripPrefix "acc" name of
-  Just number -> not (T.null number) && T.all isDigit number
-  Nothing -> False
 
 -- | The context and the type of a proof search which found nothing.
 type FailedSearch = (DTT.Context, DTT.Preterm)
