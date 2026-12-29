@@ -101,38 +101,37 @@ discourse :: QT.Prover
              -> DTT.Context
              -> [Sentence]
              -> Discourse
-discourse = discourseFrom 0
-
--- | 'discourse' after n constants have been accommodated.
-discourseFrom :: Int -> QT.Prover -> Int -> Bool
-                 -> DTT.Signature -> DTT.Context -> [Sentence] -> Discourse
-discourseFrom _ _ _ _ sig ctx [] = case ctx of
-  [] -> NoSentence
-  (hypo:prems) -> Final (DTT.ProofSearchQuery sig prems hypo)
-                        (DTT.ProofSearchQuery sig prems $ DTT.Pi hypo DTT.Bot)
-discourseFrom n prover nTypeCheck verbose sig ctx (sentence:rest) =
-  Next sentence $ do
-    (added, sig', check) <- candidates (Acc.underspecifiedTerms $ preterm sentence) [] sig
-    let ctx' = DTT.trm (Tree.node (checkDiagram check)) : ctx
-    return $ Branch check added (discourseFrom (n + length added) prover nTypeCheck verbose sig' ctx' rest)
+discourse prover nTypeCheck verbose = go 0
   where
-    candidates :: Int -> DTT.Signature -> DTT.Signature
-                  -> ListT.ListT IO (DTT.Signature, DTT.Signature, FelicityCheck)
-    candidates budget added sig' = do
-      outcome <- liftIO $ Acc.firstOrFailures prover $ checksIn sig'
-      case outcome of
-        Right (check, more) ->
-          fmap (\c -> (reverse added, sig', c)) $ ListT.cons check more
-        Left failures ->
-          case [ typ | budget > 0, (c, a) <- failures
-                     , let typ = Acc.piClosure c a, typ `notElem` map snd sig' ] of
-            (typ:_) -> let constant = (Acc.constantName $ 1 + n + length added, typ)
-                       in candidates (budget - 1) (constant : added) (constant : sig')
-            [] -> ListT.fromFoldable []
-    checksIn s p =
-      let query = U.Judgment s ctx (preterm sentence) DTT.Type
-      in fmap (FelicityCheck (role sentence) query)
-              $ takeNbest nTypeCheck $ TY.typeCheck p verbose query
+    -- n is the number of constants accommodated so far.
+    go :: Int -> DTT.Signature -> DTT.Context -> [Sentence] -> Discourse
+    go _ sig ctx [] = case ctx of
+      [] -> NoSentence
+      (hypo:prems) -> Final (DTT.ProofSearchQuery sig prems hypo)
+                            (DTT.ProofSearchQuery sig prems $ DTT.Pi hypo DTT.Bot)
+    go n sig ctx (sentence:rest) =
+      Next sentence $ do
+        (added, sig', check) <- candidates (Acc.underspecifiedTerms $ preterm sentence) [] sig
+        let ctx' = DTT.trm (Tree.node (checkDiagram check)) : ctx
+        return $ Branch check added (go (n + length added) sig' ctx' rest)
+      where
+        candidates :: Int -> DTT.Signature -> DTT.Signature
+                      -> ListT.ListT IO (DTT.Signature, DTT.Signature, FelicityCheck)
+        candidates budget added sig' = do
+          outcome <- liftIO $ Acc.firstOrFailures prover $ checksIn sig'
+          case outcome of
+            Right (check, more) ->
+              fmap (\c -> (reverse added, sig', c)) $ ListT.cons check more
+            Left failures ->
+              case [ typ | budget > 0, (c, a) <- failures
+                         , let typ = Acc.piClosure c a, typ `notElem` map snd sig' ] of
+                (typ:_) -> let constant = (Acc.constantName $ 1 + n + length added, typ)
+                           in candidates (budget - 1) (constant : added) (constant : sig')
+                [] -> ListT.fromFoldable []
+        checksIn s p =
+          let query = U.Judgment s ctx (preterm sentence) DTT.Type
+          in fmap (FelicityCheck (role sentence) query)
+                  $ takeNbest nTypeCheck $ TY.typeCheck p verbose query
 
 -- | The outcome of running a problem.
 data Verdict =
