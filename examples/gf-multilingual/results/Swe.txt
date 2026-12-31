@@ -1,0 +1,153 @@
+----------------------------------------------------------------------------------------------------
+------[FraCaS 49, section 1]------------------------------------------------------------------------
+Premise 1: A Swede won a Nobel prize.
+Premise 2: Every Swede is a Scandinavian.
+Hypothesis: A Scandinavian won a Nobel prize.
+------[Result]--------------------------------------------------------------------------------------
+Prediction: Yes
+Gold: Yes
+Paths: 1 (Yes 1)
+Accommodation: (none)
+------[Settings]------------------------------------------------------------------------------------
+prover: Wani
+ntypecheck: 1
+nproof: 1
+maxdepth: 7
+maxtime: 60
+treebank: (omitted)
+answers: (omitted)
+------[Abstract syntax trees]-----------------------------------------------------------------------
+Premise 1:
+  (Sentence
+    (UseCl
+      Past
+      PPos
+      (PredVP
+        (DetCN (DetQuant IndefArt NumSg) (UseN swede_N))
+        (ComplSlash
+          (SlashV2a win_V2)
+          (DetCN (DetQuant IndefArt NumSg) (UseN nobel_prize_N))))))
+Premise 2:
+  (Sentence
+    (UseCl
+      Present
+      PPos
+      (PredVP
+        (DetCN every_Det (UseN swede_N))
+        (UseComp (CompCN (UseN scandinavian_N))))))
+Hypothesis:
+  (Sentence
+    (UseCl
+      Past
+      PPos
+      (PredVP
+        (DetCN (DetQuant IndefArt NumSg) (UseN scandinavian_N))
+        (ComplSlash
+          (SlashV2a win_V2)
+          (DetCN (DetQuant IndefArt NumSg) (UseN nobel_prize_N))))))
+------[Signature]-----------------------------------------------------------------------------------
+win:(x0:entity)→ (x1:entity)→ type, swede:(x0:entity)→ type, scandinavian:(x0:entity)→ type, of:(x0:entity)→ (x1:entity)→ type, nobel_prize:(x0:entity)→ type
+------[Semantic representations]--------------------------------------------------------------------
+Premise 1 =
+(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1)
+Premise 2 =
+(u0:(x0:entity)✕swede(x0))→ scandinavian(π1(u0))
+Hypothesis =
+(x0:entity)✕(u0:scandinavian(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1)
+------[Type check query for Premise 1]--------------------------------------------------------------
+ |- (x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1):type
+------[Type check diagram for Premise 1]------------------------------------------------------------
+(SigmaF)  |- (x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1):type
+  (EnumF)  |- entity:type
+  (SigmaF) s0:entity |- (u0:swede(s0))✕(x0:entity)✕(u1:nobel_prize(x0))✕win(s0,x0):type
+    (PiE) s0:entity |- swede(s0):type
+      (Con) s0:entity |- swede:(x0:entity)→ type
+      (Var) s0:entity |- s0:entity
+    (SigmaF) s0:entity, s1:swede(s0) |- (x0:entity)✕(u0:nobel_prize(x0))✕win(s0,x0):type
+      (EnumF) s0:entity, s1:swede(s0) |- entity:type
+      (SigmaF) s0:entity, s1:swede(s0), s2:entity |- (u0:nobel_prize(s2))✕win(s0,s2):type
+        (PiE) s0:entity, s1:swede(s0), s2:entity |- nobel_prize(s2):type
+          (Con) s0:entity, s1:swede(s0), s2:entity |- nobel_prize:(x0:entity)→ type
+          (Var) s0:entity, s1:swede(s0), s2:entity |- s2:entity
+        (PiE) s0:entity, s1:swede(s0), s2:entity, s3:nobel_prize(s2) |- win(s0,s2):type
+          (PiE) s0:entity, s1:swede(s0), s2:entity, s3:nobel_prize(s2) |- win(s2):(x0:entity)→ type
+            (Con) s0:entity, s1:swede(s0), s2:entity, s3:nobel_prize(s2) |- win:(x0:entity)→ (x1:entity)→ type
+            (Var) s0:entity, s1:swede(s0), s2:entity, s3:nobel_prize(s2) |- s2:entity
+          (Var) s0:entity, s1:swede(s0), s2:entity, s3:nobel_prize(s2) |- s0:entity
+
+------[Type check query for Premise 2]--------------------------------------------------------------
+s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1) |- (u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)):type
+------[Type check diagram for Premise 2]------------------------------------------------------------
+(PiF) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1) |- (u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)):type
+  (SigmaF) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1) |- (x2:entity)✕swede(x2):type
+    (EnumF) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1) |- entity:type
+    (PiE) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:entity |- swede(s1):type
+      (Con) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:entity |- swede:(x2:entity)→ type
+      (Var) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:entity |- s1:entity
+  (PiE) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(x2:entity)✕swede(x2) |- scandinavian(π1(s1)):type
+    (Con) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(x2:entity)✕swede(x2) |- scandinavian:(x3:entity)→ type
+    (SigmaE) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(x2:entity)✕swede(x2) |- π1(s1):entity
+      (Var) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(x2:entity)✕swede(x2) |- s1:(x3:entity)✕swede(x3)
+
+------[Type check query for Hypothesis]-------------------------------------------------------------
+s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- (x3:entity)✕(u3:scandinavian(x3))✕(x4:entity)✕(u4:nobel_prize(x4))✕win(x3,x4):type
+------[Type check diagram for Hypothesis]-----------------------------------------------------------
+(SigmaF) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- (x3:entity)✕(u3:scandinavian(x3))✕(x4:entity)✕(u4:nobel_prize(x4))✕win(x3,x4):type
+  (EnumF) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- entity:type
+  (SigmaF) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)), s2:entity |- (u3:scandinavian(s2))✕(x3:entity)✕(u4:nobel_prize(x3))✕win(s2,x3):type
+    (PiE) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)), s2:entity |- scandinavian(s2):type
+      (Con) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)), s2:entity |- scandinavian:(x3:entity)→ type
+      (Var) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)), s2:entity |- s2:entity
+    (SigmaF) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)), s2:entity, s3:scandinavian(s2) |- (x3:entity)✕(u3:nobel_prize(x3))✕win(s2,x3):type
+      (EnumF) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)), s2:entity, s3:scandinavian(s2) |- entity:type
+      (SigmaF) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)), s2:entity, s3:scandinavian(s2), s4:entity |- (u3:nobel_prize(s4))✕win(s2,s4):type
+        (PiE) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)), s2:entity, s3:scandinavian(s2), s4:entity |- nobel_prize(s4):type
+          (Con) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)), s2:entity, s3:scandinavian(s2), s4:entity |- nobel_prize:(x3:entity)→ type
+          (Var) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)), s2:entity, s3:scandinavian(s2), s4:entity |- s4:entity
+        (PiE) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)), s2:entity, s3:scandinavian(s2), s4:entity, s5:nobel_prize(s4) |- win(s2,s4):type
+          (PiE) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)), s2:entity, s3:scandinavian(s2), s4:entity, s5:nobel_prize(s4) |- win(s4):(x3:entity)→ type
+            (Con) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)), s2:entity, s3:scandinavian(s2), s4:entity, s5:nobel_prize(s4) |- win:(x3:entity)→ (x4:entity)→ type
+            (Var) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)), s2:entity, s3:scandinavian(s2), s4:entity, s5:nobel_prize(s4) |- s4:entity
+          (Var) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)), s2:entity, s3:scandinavian(s2), s4:entity, s5:nobel_prize(s4) |- s2:entity
+
+------[Positive proof search query]-----------------------------------------------------------------
+s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- ?:(x3:entity)✕(u3:scandinavian(x3))✕(x4:entity)✕(u4:nobel_prize(x4))✕win(x3,x4)
+1 proof diagram(s) found
+------[Positive proof diagram 1]--------------------------------------------------------------------
+(SigmaI) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- (π1(s0),(eqElim(forwardEqIntro(π1(s0),entity),π1(s0),(π1(s0),π1(π2(s0))),s1),(π1(π2(π2(s0))),(π1(π2(π2(π2(s0)))),π2(π2(π2(π2(s0)))))))):(x3:entity)✕(u3:scandinavian(x3))✕(x4:entity)✕(u4:nobel_prize(x4))✕win(x3,x4)
+  (Var) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- π1(s0):entity
+    (SigmaE) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- π1(s0):entity
+      (Var) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- s0:(x3:entity)✕(u3:swede(x3))✕(x4:entity)✕(u4:nobel_prize(x4))✕win(x3,x4)
+  (PiE) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- eqElim(forwardEqIntro(π1(s0),entity),π1(s0),(π1(s0),π1(π2(s0))),s1):scandinavian(π1(s0))
+    (IqE) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- eqElim(s1):(u3:(x3:entity)✕swede(x3))→ (x4:entity)→ (s5:x4=[entity]π1(u3))→ scandinavian(x4)
+      (Var) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- s1:(u3:(x3:entity)✕swede(x3))→ scandinavian(π1(u3))
+    (SigmaI) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- (π1(s0),π1(π2(s0))):(x3:entity)✕swede(x3)
+      (Var) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- π1(s0):entity
+        (SigmaE) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- π1(s0):entity
+          (Var) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- s0:(x3:entity)✕(u3:swede(x3))✕(x4:entity)✕(u4:nobel_prize(x4))✕win(x3,x4)
+      (Var) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- π1(π2(s0)):swede(π1(s0))
+        (SigmaE) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- π1(π2(s0)):swede(π1(s0))
+          (Var) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- s0:(x3:entity)✕(u3:swede(x3))✕(x4:entity)✕(u4:nobel_prize(x4))✕win(x3,x4)
+    (Var) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- π1(s0):entity
+      (SigmaE) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- π1(s0):entity
+        (Var) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- s0:(x3:entity)✕(u3:swede(x3))✕(x4:entity)✕(u4:nobel_prize(x4))✕win(x3,x4)
+    (PiE) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- forwardEqIntro(π1(s0),entity):π1(s0)=[entity]π1(s0)
+      (Var) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- forwardEqIntro:(u3:type)→ (u4:u3)→ u4=[u3]u4
+      (Var) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- entity:type
+        (Con) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- entity:type
+      (Var) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- π1(s0):entity
+        (SigmaE) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- π1(s0):entity
+          (Var) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- s0:(x3:entity)✕(u3:swede(x3))✕(x4:entity)✕(u4:nobel_prize(x4))✕win(x3,x4)
+  (Var) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- π1(π2(π2(s0))):entity
+    (SigmaE) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- π1(π2(π2(s0))):entity
+      (Var) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- s0:(x3:entity)✕(u3:swede(x3))✕(x4:entity)✕(u4:nobel_prize(x4))✕win(x3,x4)
+  (Var) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- π1(π2(π2(π2(s0)))):nobel_prize(π1(π2(π2(s0))))
+    (SigmaE) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- π1(π2(π2(π2(s0)))):nobel_prize(π1(π2(π2(s0))))
+      (Var) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- s0:(x3:entity)✕(u3:swede(x3))✕(x4:entity)✕(u4:nobel_prize(x4))✕win(x3,x4)
+  (Var) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- π2(π2(π2(π2(s0)))):win(π1(s0),π1(π2(π2(s0))))
+    (SigmaE) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- π2(π2(π2(π2(s0)))):win(π1(s0),π1(π2(π2(s0))))
+      (Var) s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- s0:(x3:entity)✕(u3:swede(x3))✕(x4:entity)✕(u4:nobel_prize(x4))✕win(x3,x4)
+
+------[Negative proof search query]-----------------------------------------------------------------
+s0:(x0:entity)✕(u0:swede(x0))✕(x1:entity)✕(u1:nobel_prize(x1))✕win(x0,x1), s1:(u2:(x2:entity)✕swede(x2))→ scandinavian(π1(u2)) |- ?:¬(x3:entity)✕(u4:scandinavian(x3))✕(x4:entity)✕(u5:nobel_prize(x4))✕win(x3,x4)
+0 proof diagram(s) found
