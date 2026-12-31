@@ -24,9 +24,11 @@ module StructuralTypes (
   structuralCases
   , rejectionCases
   , lexicalCases
+  , lexiconCase
   ) where
 
 import Data.Maybe (isJust)
+import Data.Either (lefts)
 import qualified ListT                            --list-t
 import qualified PGF                              --gf
 import qualified DTS.UDTTdeBruijn as U            --lightblue
@@ -38,7 +40,7 @@ import qualified GF.ToDTS as G                    --lightblue
 -- | One case for each structural function of 'GF.ToDTS'.
 structuralCases :: PGF.PGF -> [(String, IO (Either String ()))]
 structuralCases pgf =
-  [ ("type_" ++ name, checkAs pgf name name) | name <- G.structuralFunctions ]
+  [ ("type_" ++ name, described <$> checkAs pgf name name) | name <- G.structuralFunctions ]
 
 -- | The interpretation of a function against the type of another: each of
 -- these must be rejected, which shows that the check is not vacuous.
@@ -48,7 +50,9 @@ rejectionCases pgf =
   | (term, typ) <- [ ("PredVP", "DetCN"), ("DetCN", "PredVP"), ("DefArt", "PredVP")
                    , ("UsePN", "UseN"), ("SlashV2a", "UseV"), ("NumSg", "PredVP") ] ]
   where
-    rejected (Left _) = Right ()
+    -- only a rejection by the type checker counts
+    rejected (Left (IllTyped _)) = Right ()
+    rejected (Left (Unchecked err)) = Left $ "not checked: " ++ err
     rejected (Right ()) = Left "an ill-typed interpretation was accepted"
 
 -- | One case for each category tag of the content words: the constant has
@@ -60,17 +64,49 @@ lexicalCases = [ ("type_content_word_" ++ tag, lexical tag) | tag <- G.contentTa
                             <*> orLeft "no interpretation" (G.interpret $ PGF.mkCId name)
                             <*> orLeft "unreadable name" (PGF.readExpr name) of
         Left err -> return $ Left err
-        Right (typ, term, expr) -> check (G.signatureOf [expr]) [] term typ
+        Right (typ, term, expr) -> described <$> check (G.signatureOf [expr]) [] term typ
       where name = "word_" ++ tag
+
+-- | The content words of the grammar: the constant of each has the type
+-- which its category in the grammar gives, under the signature which
+-- 'GF.ToDTS.signatureOf' reads off its tag.  The tag of a word is thus not
+-- assumed to be its category.
+lexiconCase :: PGF.PGF -> (String, IO (Either String ()))
+lexiconCase pgf = ("type_content_words_of_the_grammar", do
+  failures <- lefts <$> mapM word contentWords
+  return $ case (contentWords, failures) of
+    ([], _) -> Left "no content word in the grammar"
+    (_, []) -> Right ()
+    _ -> Left $ unwords failures)
+  where
+    contentWords = [ name | name <- map PGF.showCId $ PGF.functions pgf
+                          , name `notElem` G.structuralFunctions
+                          , isJust $ G.interpret $ PGF.mkCId name ]
+    word name = either (\err -> Left $ name ++ " (" ++ describe err ++ ")") Right
+                  <$> checkUnder (G.signatureOf [PGF.mkApp (PGF.mkCId name) []]) pgf name name
+
+-- | Why a check fails: the type checker rejects the term, or the check does
+-- not reach the type checker.
+data Failure = IllTyped String | Unchecked String
+
+describe :: Failure -> String
+describe (IllTyped err) = "ill-typed: " ++ err
+describe (Unchecked err) = err
+
+described :: Either Failure () -> Either String ()
+described = either (Left . describe) Right
 
 -- | Checks the interpretation of one function against the type of another
 -- (or of itself).
-checkAs :: PGF.PGF -> String -> String -> IO (Either String ())
-checkAs pgf term typ =
+checkAs :: PGF.PGF -> String -> String -> IO (Either Failure ())
+checkAs = checkUnder []
+
+checkUnder :: DTT.Signature -> PGF.PGF -> String -> String -> IO (Either Failure ())
+checkUnder sig pgf term typ =
   case (,) <$> functionType pgf typ
            <*> orLeft "no interpretation" (G.interpret $ PGF.mkCId term) of
-    Left err -> return $ Left err
-    Right (typ', term') -> check [] [] term' typ'
+    Left err -> return $ Left $ Unchecked err
+    Right (typ', term') -> check sig [] term' typ'
 
 -- | The type of the interpretation of a function, from its type in the grammar.
 functionType :: PGF.PGF -> String -> Either String DTT.Preterm
@@ -89,7 +125,7 @@ orLeft err = maybe (Left err) Right
 
 -- | Checks a term against a type.  The types of the categories are closed
 -- and not dependent, so a type under a binder is used as it is.
-check :: DTT.Signature -> DTT.Context -> U.Preterm -> DTT.Preterm -> IO (Either String ())
+check :: DTT.Signature -> DTT.Context -> U.Preterm -> DTT.Preterm -> IO (Either Failure ())
 check sig ctx term typ = case typ of
   DTT.Pi a b ->
     check sig (a : ctx) (U.betaReduce $ U.App (U.shiftIndices term 1 0) (U.Var 0)) b
@@ -99,9 +135,9 @@ check sig ctx term typ = case typ of
       Left err -> return $ Left err
       Right () -> check sig ctx (U.betaReduce $ U.Proj U.Snd term) b
   _ -> case abstractAsp term of
-    Left err -> return $ Left err
+    Left err -> return $ Left $ Unchecked err
     Right (Just (a, term')) -> case U.toDTT a of
-      Nothing -> return $ Left "an underspecified term within an underspecified term"
+      Nothing -> return $ Left $ Unchecked "an underspecified term within an underspecified term"
       Just a' -> do
         formed <- check sig ctx a DTT.Type
         case formed of
@@ -111,7 +147,7 @@ check sig ctx term typ = case typ of
       diagram <- ListT.head $ TY.typeCheck prover False $ U.Judgment sig ctx term typ
       return $ if isJust diagram
         then Right ()
-        else Left $ "ill-typed: " ++ show term ++ " : " ++ show typ ++ " in " ++ show ctx
+        else Left $ IllTyped $ show term ++ " : " ++ show typ ++ " in " ++ show ctx
   where prover = TY.nullProver QT.defaultProofSearchSetting
 
 -- | Takes the first underspecified term which is not under a binder out of a

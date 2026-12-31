@@ -24,7 +24,7 @@ treebank.
 
 The types of the interpretations are checked in "StructuralTypes".  The types
 of the functions are read from the grammar, so those cases are skipped when
-@FRACAS_PGF@ is unset; the cases of the content words need no grammar.
+@FRACAS_PGF@ is unset; the cases of the content words by tag need no grammar.
 -}
 
 module Main where
@@ -43,7 +43,6 @@ import qualified DTS.NaturalLanguageInference as NLI --lightblue
 import qualified GF.Inference as GFI              --lightblue
 import qualified GF.TreebankLoader as GFTB        --lightblue
 import qualified GF.Accommodation as Acc          --lightblue
-import qualified GF.ToDTS as GFT                  --lightblue
 import qualified StructuralTypes as ST
 
 -- | A test case: a problem of the treebank and the verdict wani must reach.
@@ -102,13 +101,13 @@ main = do
   grammar <- lookupEnv "FRACAS_PGF"
   structural <- case grammar of
     Nothing -> do
-      putStrLn $ "SKIP: set FRACAS_PGF to check the types of the structural "
-                 ++ "functions (" ++ show (length GFT.structuralFunctions)
-                 ++ " cases skipped)"
+      putStrLn $ "SKIP: set FRACAS_PGF to check the types of the functions "
+                 ++ "of the grammar (those cases are skipped)"
       return []
     Just pgfPath -> do
       pgf <- PGF.readPGF pgfPath
       mapM report $ ST.structuralCases pgf ++ ST.rejectionCases pgf
+                    ++ [ST.lexiconCase pgf]
   let results = units ++ fracas ++ lexical ++ structural
   case [err | Left err <- results] of
     [] -> putStrLn $ show (length results) ++ " case(s) passed"
