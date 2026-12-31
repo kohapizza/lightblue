@@ -15,10 +15,16 @@ from the environment, as in the @gf@ command of the lightblue executable:
 
 * @FRACAS_TREEBANK@ — path of @FraCaSBankI.gf@
 * @FRACAS_XML@ — path of @fracas.xml@
+* @FRACAS_PGF@ — path of @FraCaS.pgf@, which the makefile of the treebank builds
 
-When either variable is unset the suite reports those tests as skipped, so
-that @stack test@ stays green on machines without the treebank.  The tests of
-'GF.Accommodation' on the examples of the DTS book need no treebank.
+When either of the first two is unset the suite reports those tests as
+skipped, so that @stack test@ stays green on machines without the treebank.
+The tests of 'GF.Accommodation' on the examples of the DTS book need no
+treebank.
+
+The types of the interpretations are checked in "StructuralTypes".  The types
+of the functions are read from the grammar, so those cases are skipped when
+@FRACAS_PGF@ is unset; the cases of the content words by tag need no grammar.
 -}
 
 module Main where
@@ -37,6 +43,7 @@ import qualified DTS.NaturalLanguageInference as NLI --lightblue
 import qualified GF.Inference as GFI              --lightblue
 import qualified GF.TreebankLoader as GFTB        --lightblue
 import qualified GF.Accommodation as Acc          --lightblue
+import qualified StructuralTypes as ST
 
 -- | A test case: a problem of the treebank and the verdict wani must reach.
 -- The expectation is the gold answer of @fracas.xml@, written out here so that
@@ -90,7 +97,18 @@ main = do
       problems <- GFTB.loadFraCaS treebankPath xmlPath
       mapM report $ [ (caseName c, runCase problems c) | c <- cases ]
                     ++ [("fracas_053_accommodation", accommodation053 problems)]
-  let results = units ++ fracas
+  lexical <- mapM report ST.lexicalCases
+  grammar <- lookupEnv "FRACAS_PGF"
+  structural <- case grammar of
+    Nothing -> do
+      putStrLn $ "SKIP: set FRACAS_PGF to check the types of the functions "
+                 ++ "of the grammar (those cases are skipped)"
+      return []
+    Just pgfPath -> do
+      pgf <- PGF.readPGF pgfPath
+      mapM report $ ST.structuralCases pgf ++ ST.rejectionCases pgf
+                    ++ [ST.lexiconCase pgf]
+  let results = units ++ fracas ++ lexical ++ structural
   case [err | Left err <- results] of
     [] -> putStrLn $ show (length results) ++ " case(s) passed"
     errs -> do

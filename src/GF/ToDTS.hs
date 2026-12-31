@@ -5,6 +5,7 @@ Maintainer  : Koharu Saeki
 Stability   : experimental
 
 Translation from GF abstract syntax trees (@PGF.Expr@) into UDTT preterms.
+The types of the categories are those of 'categoryType':
 
 @
   PN                      Entity
@@ -29,6 +30,10 @@ module GF.ToDTS (
   , interpret
   -- * Signature
   , signatureOf
+  -- * Types of the categories
+  , categoryType
+  , structuralFunctions
+  , contentTags
   ) where
 
 import qualified Data.Map as M
@@ -62,6 +67,34 @@ interpret cid = case M.lookup name structural of
   Just meaning -> Just $ UwN.toDeBruijn [] meaning
   Nothing -> lexical name
   where name = PGF.showCId cid
+
+-- | The names of the structural functions which have an interpretation.
+structuralFunctions :: [String]
+structuralFunctions = M.keys structural
+
+-- | The type of the interpretations of a category.  The interpretation of a
+-- function @C1 -> ... -> Cn -> C@ has the type from the types of @C1@, ...,
+-- @Cn@ to the type of @C@; the test suite checks this for every function.
+categoryType :: String -> Maybe DTT.Preterm
+categoryType cat
+  | cat == "PN" = Just DTT.Entity
+  | cat `elem` ["N", "CN", "VP", "Comp", "A", "AP", "AdA", "Adv", "Ord", "RCl", "RS", "SC", "V"] =
+      Just predicate
+  | cat `elem` ["N2", "A2", "V2", "Prep"] = Just $ DTT.Pi DTT.Entity predicate
+  | cat == "V3" = Just $ DTT.Pi DTT.Entity $ DTT.Pi DTT.Entity predicate
+  | cat `elem` ["RP", "VV"] = Just $ DTT.Pi predicate predicate
+  | cat == "NP" = Just nounPhrase
+  | cat `elem` ["Det", "Quant"] = Just $ DTT.Pi predicate $ DTT.Pi predicate DTT.Type
+  | cat == "Predet" = Just $ DTT.Pi nounPhrase nounPhrase
+  | cat == "VPSlash" = Just $ DTT.Pi nounPhrase predicate
+  | cat `elem` ["Cl", "S", "Phr"] = Just DTT.Type
+  -- ignored categories: their interpretations are the unit term
+  | cat `elem` ["Num", "Card", "Numeral", "Pol", "Temp"] = Just DTT.Top
+  | otherwise = Nothing
+  where
+    predicate = DTT.Pi DTT.Entity DTT.Type
+    -- the restrictor, paired with the generalized quantifier
+    nounPhrase = DTT.Sigma predicate $ DTT.Pi predicate DTT.Type
 
 -- | The interpretation of the structural functions of the grammar.
 structural :: M.Map String UwN.Preterm
@@ -247,7 +280,10 @@ lexical name = case splitTag name of
             (U.App (U.App (U.Con "of") (U.Var 1)) (U.Var 2))
   Just (stem, tag) | tag `elem` contentTags -> Just $ U.Con $ T.pack stem
   _ -> Nothing
-  where contentTags = ["N", "N2", "A", "A2", "V", "V2", "V3", "PN", "Adv", "AdA", "Prep", "VP"]
+
+-- | The category tags of the content words.
+contentTags :: [String]
+contentTags = ["N", "N2", "A", "A2", "V", "V2", "V3", "PN", "Adv", "AdA", "Prep", "VP"]
 
 -- variable names, kept distinct within each interpretation
 
